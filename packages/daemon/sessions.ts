@@ -22,6 +22,7 @@ import { AttachmentStore } from './attachments.ts';
 import type { Store } from './db.ts';
 import type { Discovery } from './discovery.ts';
 import { listNativeSessions } from './handoff.ts';
+import { isCodexHost } from './paths.ts';
 import { parseRawModelAndEffort } from './models.ts';
 import type { Runner } from './runners/base.ts';
 
@@ -421,11 +422,19 @@ export class SessionManager {
   }
 
   async getBootstrap(version: string, update: UpdateStatus): Promise<Bootstrap> {
-    const [agents, native] = await Promise.all([this.discovery.list(), listNativeSessions()]);
+    const codex = isCodexHost();
+    const [agents, nativeState] = await Promise.all([
+      this.discovery.list(),
+      listNativeSessions().then((native) => ({ native })).catch((error: unknown) => {
+        if (!codex) throw error;
+        return { native: [], nativeError: error instanceof Error ? error.message : String(error) };
+      }),
+    ]);
     return {
       agents,
       sessions: this.listSessions(),
-      native,
+      ...nativeState,
+      ...(codex ? { nativeHost: 'codex' } : {}),
       workspaces: this.getWorkspaces(),
       defaultCwd: this.defaultCwd(),
       cursor: this.cursor,

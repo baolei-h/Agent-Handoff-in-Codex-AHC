@@ -540,9 +540,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
               className="aha-btn aha-btn-ghost aha-btn-sm"
               onClick={handleSendBack}
               disabled={sendingBack || !derived.lastAssistantText}
-              title="将本会话最新结论附加到 Antigravity 下一条消息的上下文中"
+              title={`将本会话最新结论附加到 ${ahaClient.nativeHostName} 下一条消息的上下文中`}
             >
-              <Icon name="handoff" size={15} />{sendingBack ? '发送中…' : '把结论发回 Antigravity'}
+              <Icon name="handoff" size={15} />{sendingBack ? '发送中…' : `把结论发回 ${ahaClient.nativeHostName}`}
             </button>
           )}
           {onToggleRightPane && (

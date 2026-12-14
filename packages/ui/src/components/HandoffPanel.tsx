@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { HandoffBrief, NativeSessionInfo } from '../../../shared/types.ts';
 import { basenameOf, formatRelativeTime, sameWorkspacePath } from '../lib/agents.ts';
+import { ahaClient } from '../lib/client.ts';
 import { Icon } from './Icon.tsx';
 
 export function composeHandoffPrompt(contextText: string, nextStep: string): string {
@@ -53,14 +54,14 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
   }, [selectedNativeId]);
 
   const emptyCount = useMemo(
-    () => nativeSessions.filter((n) => (n.turns ?? 0) === 0).length,
+    () => nativeSessions.filter((n) => n.turns === 0).length,
     [nativeSessions],
   );
 
   const currentProjectCount = useMemo(
     () =>
       nativeSessions.filter(
-        (n) => (showEmpty || (n.turns ?? 0) > 0) && sameWorkspacePath(n.cwd, selectedCwd),
+        (n) => (showEmpty || n.turns !== 0) && sameWorkspacePath(n.cwd, selectedCwd),
       ).length,
     [nativeSessions, selectedCwd, showEmpty],
   );
@@ -68,7 +69,7 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
   const filteredNative = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = nativeSessions.filter((ns) => {
-      if (!showEmpty && (ns.turns ?? 0) === 0) return false;
+      if (!showEmpty && ns.turns === 0) return false;
       if (projectFilter === 'current' && !sameWorkspacePath(ns.cwd, selectedCwd)) return false;
       if (q) {
         const hay = [
@@ -108,7 +109,7 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
       {/* Source list header + controls */}
       <div className="aha-field">
         <div className="aha-handoff-source-head">
-          <span className="aha-label">Antigravity 原生对话</span>
+          <span className="aha-label">{ahaClient.nativeHostName} 原生对话</span>
           <div className="aha-handoff-source-options">
             <label
               className="aha-handoff-empty-option"
@@ -167,7 +168,7 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
           <div className="aha-notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span>
               {nativeSessions.length === 0
-                ? '未检测到本地 Antigravity 对话记录。'
+                ? ahaClient.nativeError || `未检测到本地 ${ahaClient.nativeHostName} 对话记录。`
                 : projectFilter === 'current'
                   ? '当前工作区暂无匹配的原生对话。'
                   : '无符合筛选条件的原生对话。'}
@@ -199,7 +200,7 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
                   <span className="aha-native-copy">
                     <strong title={ns.title || ns.conversationId}>{ns.title || ns.conversationId}</strong>
                     <small title={ns.cwd || projectLabel}>
-                      {projectLabel && `${projectLabel} · `}{ns.turns} 轮 · {formatRelativeTime(ns.updatedAt)}
+                      {projectLabel && `${projectLabel} · `}{ns.turns !== undefined && `${ns.turns} 轮 · `}{formatRelativeTime(ns.updatedAt)}
                       {isCurrentProject && ' · 当前项目'}
                     </small>
                   </span>
@@ -300,7 +301,7 @@ export const HandoffPanel: React.FC<HandoffPanelProps> = ({
           </div>
         ) : (
           <div className="aha-notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <span>点击上方任一 Antigravity 对话以自动提取接力上下文。</span>
+            <span>点击上方任一 {ahaClient.nativeHostName} 对话以自动提取接力上下文。</span>
             <button
               type="button"
               className="aha-btn aha-btn-ghost aha-btn-xs"

@@ -1,9 +1,9 @@
 {
-  "name": "agent-handoff-in-antigravity",
+  "name": "agent-handoff-in-codex-ahc",
   "version": "0.4.5",
   "private": true,
   "type": "module",
-  "description": "AHA - Agent handoff in Antigravity: a multi-agent workbench plugin with image attachments for Antigravity.",
+  "description": "AHC (Agent Handoff in Codex), a local multi-agent workbench for delegation and conversation handoff.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build:server": "node scripts/build-server.mjs",
@@ -13,7 +13,8 @@
     "release": "npm run build && npm run deploy:plugin",
     "verify": "node scripts/verify-all.mjs",
     "verify:images": "node scripts/verify-images.mjs",
-    "verify:tasks": "node --test scripts/verify-tasks.mjs"
+    "verify:tasks": "node --test scripts/verify-tasks.mjs",
+    "verify:codex": "node --test scripts/verify-codex.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "latest",

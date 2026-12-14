@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { HandoffBrief, NativeSessionInfo } from '../shared/types.ts';
-import { antigravityBrainDir, nativeSessionsPath, readJson } from './paths.ts';
+import { listCodexConversations, readCodexConversation } from './codex-conversations.ts';
+import { antigravityBrainDir, isCodexHost, nativeSessionsPath, readJson } from './paths.ts';
 import { gitStatus } from './workspace.ts';
 
 interface NativeEntry {
@@ -200,7 +201,7 @@ async function fetchNativeTitlesFromLS(): Promise<Map<string, { title?: string; 
   return out;
 }
 
-interface ParsedTranscript {
+export interface ParsedTranscript {
   users: { idx: number; text: string }[];
   assistants: { idx: number; text: string }[];
   touched: string[];
@@ -208,6 +209,14 @@ interface ParsedTranscript {
   turns: number;
   errors: string[];
   tools: Record<string, number>;
+}
+
+export interface HandoffSource {
+  info?: NativeSessionInfo;
+  parsed: ParsedTranscript;
+  originalGoal?: string;
+  fallbackCwd?: string;
+  fallbackError?: string;
 }
 
 export function parseTranscript(file: string): ParsedTranscript {
@@ -264,12 +273,16 @@ function readNativeEntries(): Record<string, NativeEntry> {
   return readJson<Record<string, NativeEntry>>(nativeSessionsPath(), {});
 }
 
-export async function listNativeSessions(limit = 40): Promise<NativeSessionInfo[]> {
+export function listNativeSessions(limit = 40): Promise<NativeSessionInfo[]> {
+  return isCodexHost() ? listCodexConversations(limit) : listAntigravityConversations(limit);
+}
+
+async function listAntigravityConversations(limit: number): Promise<NativeSessionInfo[]> {
   const brain = antigravityBrainDir();
   const entries = readNativeEntries();
   const lsMeta = await fetchNativeTitlesFromLS();
 
-  const res: NativeSessionInfo[] = [];
+  const res: (NativeSessionInfo & { transcriptPath: string })[] = [];
   let dirs: string[] = [];
   try {
     dirs = fs.readdirSync(brain);
@@ -327,14 +340,28 @@ export async function listNativeSessions(limit = 40): Promise<NativeSessionInfo[
   return top;
 }
 
-export async function buildBrief(conversationId: string, cwdOverride?: string, recent = 8): Promise<HandoffBrief> {
-  const infos = await listNativeSessions(200);
+async function readAntigravityConversation(conversationId: string): Promise<HandoffSource> {
+  const infos = await listAntigravityConversations(200);
   const info = infos.find((i) => i.conversationId === conversationId);
   const tp = info?.transcriptPath ?? path.join(antigravityBrainDir(), conversationId, '.system_generated', 'logs', 'transcript.jsonl');
   const parsed = parseTranscript(tp);
   const entry = readNativeEntries()[conversationId];
+  return {
+    info,
+    parsed,
+    originalGoal: parsed.users[0]?.text ?? entry?.lastUserInput,
+    fallbackCwd: entry?.cwd,
+    fallbackError: entry?.lastError,
+  };
+}
+
+export async function buildBrief(conversationId: string, cwdOverride?: string, recent = 8): Promise<HandoffBrief> {
+  const codex = isCodexHost();
+  const { info, parsed, originalGoal, fallbackCwd, fallbackError } = codex
+    ? await readCodexConversation(conversationId, recent)
+    : await readAntigravityConversation(conversationId);
   const inferredCwd = inferCwdFromPaths([...parsed.touched, ...parsed.allPaths]);
-  const cwd = normalizeCandidatePath(cwdOverride || info?.cwd || entry?.cwd || inferredCwd || process.cwd());
+  const cwd = normalizeCandidatePath(cwdOverride || info?.cwd || fallbackCwd || inferredCwd || process.cwd());
   const projectName = path.basename(cwd) || cwd;
   const git = await gitStatus(cwd).catch(() => ({ isRepo: false, changes: [], raw: '' }));
 
@@ -346,12 +373,12 @@ export async function buildBrief(conversationId: string, cwdOverride?: string, r
     .sort((a, b) => a.idx - b.idx)
     .slice(-recent * 2);
 
-  const goal = parsed.users[0]?.text ?? entry?.lastUserInput ?? '(无原始需求记录)';
+  const goal = originalGoal ?? '(无原始需求记录)';
   const title = info?.title && info.title !== '(空对话)' ? info.title : cleanUserTitle(goal) || '(空对话)';
   const goalSummary = cleanGoalSummary(goal, title);
 
   const lines: string[] = [];
-  lines.push('# Antigravity 对话交接上下文');
+  lines.push(`# ${codex ? 'Codex' : 'Antigravity'} 对话交接上下文`);
   lines.push('');
   lines.push(`**项目目录：** \`${cwd}\`（${projectName}）`);
   lines.push('');
@@ -378,7 +405,7 @@ export async function buildBrief(conversationId: string, cwdOverride?: string, r
     lines.push('```');
     lines.push('');
   }
-  const lastErr = parsed.errors.at(-1) ?? entry?.lastError;
+  const lastErr = parsed.errors.at(-1) ?? fallbackError;
   if (lastErr) {
     lines.push('## 最近错误');
     lines.push(clip(lastErr, 400));

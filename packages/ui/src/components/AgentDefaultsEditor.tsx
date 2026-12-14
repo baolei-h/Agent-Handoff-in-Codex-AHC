@@ -92,7 +92,7 @@ export function AgentDefaultsEditor({ agent, modelPrefs, onFavorite, onProbe, on
         <label className="aha-update-toggle">
           <input type="checkbox" checked={defaults.allowMcpPermissions} disabled={saving}
             onChange={(event) => update({ allowMcpPermissions: event.target.checked })} />
-          将此权限用于 Antigravity 自动委派和协作流程
+          将此权限用于 {ahaClient.nativeHostName} 自动委派和协作流程
         </label>
         {confirmYolo && <label className="aha-update-toggle">
           <input type="checkbox" checked={confirmed} disabled={saving} onChange={(event) => setConfirmed(event.target.checked)} />

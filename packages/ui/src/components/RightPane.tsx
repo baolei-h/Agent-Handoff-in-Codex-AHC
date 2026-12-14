@@ -246,7 +246,7 @@ export const RightPane: React.FC<RightPaneProps> = ({ cwd, onToast }) => {
                     <span className={gitBadgeClass(c.status)}>{c.status}</span>
                     <span className="aha-tree-name">{c.path}</span>
                   </button>
-                  <button
+                  {ahaClient.hasAntigravityEditor && <button
                     type="button"
                     className="aha-btn aha-btn-ghost aha-btn-xs"
                     onClick={() => void handleOpenInAntigravity(c.path)}
@@ -254,7 +254,7 @@ export const RightPane: React.FC<RightPaneProps> = ({ cwd, onToast }) => {
                     aria-label={`在 Antigravity 打开 ${c.path}`}
                   >
                     <Icon name="external" size={14} />
-                  </button>
+                  </button>}
                 </div>
               ))}
             </div>
@@ -308,13 +308,13 @@ export const RightPane: React.FC<RightPaneProps> = ({ cwd, onToast }) => {
                       )}
                     </>
                   )}
-                  <button
+                  {ahaClient.hasAntigravityEditor && <button
                     type="button"
                     className="aha-btn aha-btn-ghost aha-btn-xs"
                     onClick={() => void handleOpenInAntigravity(preview.rel)}
                   >
                     <Icon name="external" size={14} />在 Antigravity 打开
-                  </button>
+                  </button>}
                 </div>
               </div>
 

@@ -1,10 +1,23 @@
-# Agent Handoff in Antigravity (AHA)
+# Agent Handoff in Codex (AHC)
 
 **English** | [简体中文](./README.zh-CN.md)
 
-> **Version**: `v0.4.5` · **Repository**: [https://github.com/baolei-h/Agent-Handoff-for-Antigravity](https://github.com/baolei-h/Agent-Handoff-for-Antigravity)
+AHC is a local multi-agent workbench for Codex, based on [Agent Handoff in Antigravity v0.4.5](https://github.com/baolei-h/Agent-Handoff-for-Antigravity/commit/76a0e875f0182aa49ffc34218dfc58716ff5929e). Use Codex to delegate to local coding agents, or select a saved Codex conversation and hand its context over to another agent through the shared workbench.
 
-AHA is a multi-agent workbench plugin for **Antigravity**. It lets you run multiple local coding agent CLIs (built-in and custom ACP agents) side by side inside Antigravity and seamlessly hand off a native Antigravity conversation (with an auto-generated local summary, touched files, and `git status`) to another CLI agent whenever you hit quota limits or want a second opinion.
+## Codex host and simulated verification
+
+Run `npm run build` and `npm run verify:codex` to exercise the workbench resources, delegation, approval and conversation handoff with a simulated Codex App Server and ACP agent in a temporary directory.
+
+For a local Codex setup after validation, register the built stdio MCP server using the example below. Call `open_workbench` to open AHC. Delegation uses the existing `aha_list_agents` and `aha_delegate` tools and the workspaces allowed in `task-settings.json`.
+
+```toml
+[mcp_servers.ahc]
+command = "node"
+args = ['C:\path\to\Agent-Handoff-in-Codex-AHC\dist\mcp.mjs']
+env = { AHA_HOST = "codex" }
+```
+
+The conversation reader uses local `codex app-server` and honors `AHA_CODEX_EXECUTABLE` and `CODEX_HOME`. AHC state defaults to `~/.ahc/data` and can be overridden with `AHA_DATA_DIR`. Update AHC by rebuilding the source.
 
 ## Workbench refresh in v0.4.5
 
@@ -136,7 +149,7 @@ AHA is designed to coexist cleanly with **Magpie** and your existing CLI setups:
 - **Default-first model selection**: Every agent keeps `Follow agent / Magpie default` (`id: "default"`) as its first model option so your existing routing and defaults work out of the box.
 - **Zero secret exposure**: Read-only model metadata readers strip API keys/tokens, and custom agent `env` variables are stored locally for child processes only — never returned by `/api/agents`, `/api/custom-agents`, or `/api/bootstrap`.
 
-## Build, Deploy & Verify
+## Build, deploy and verify for Antigravity compatibility
 
 Requires **Node.js 22+** (tested on Node 26 with built-in `node:sqlite`).
 

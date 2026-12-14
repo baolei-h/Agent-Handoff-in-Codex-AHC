@@ -18,7 +18,7 @@ import {
   sameWorkspacePath,
   statusLabel,
 } from '../lib/agents.ts';
-import type { CreateSessionInput, TransportMode } from '../lib/client.ts';
+import { ahaClient, type CreateSessionInput, type TransportMode } from '../lib/client.ts';
 import { BrandMark, Icon } from '../components/Icon.tsx';
 import { TaskPanel } from '../components/TaskPanel.tsx';
 
@@ -437,7 +437,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
         <div className="aha-sidebar-head">
           <div className="aha-brand-title">
             <BrandMark />
-            <span>Agent Handoff</span>
+            <span>{ahaClient.hasAntigravityEditor ? 'Agent Handoff' : 'AHC · Agent Handoff'}</span>
           </div>
 
           {/* Workspace header + built-in FolderBrowserModal button */}
@@ -502,7 +502,7 @@ export const Workbench: React.FC<WorkbenchProps> = ({
                 onSelectSession(null);
                 void onRefreshNative();
               }}
-              title="从 Antigravity 原生对话生成接力上下文"
+              title={`从 ${ahaClient.nativeHostName} 原生对话生成接力上下文`}
             >
               <Icon name="handoff" />接力
             </button>

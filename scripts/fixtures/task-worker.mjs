@@ -70,6 +70,7 @@ input.on('line', (line) => {
       if (text.includes('test:limit')) return answer(id, 'partial output', 'max_tokens');
       if (text.includes('test:large')) return answer(id, 'Z'.repeat(70_000));
       if (text.includes('test:exit')) return process.exit(0);
+      if (text.includes('test:echo')) return answer(id, text);
       if (text.includes('test:permission')) {
         permission = id;
         return send({ id: 1001, method: 'session/request_permission', params: {

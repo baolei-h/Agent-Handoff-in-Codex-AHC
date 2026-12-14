@@ -133,7 +133,7 @@ export const AuxHandoff: React.FC<AuxHandoffProps> = ({
     const hinted = initialConversationId
       ? nativeSessions.find((n) => n.conversationId === initialConversationId)
       : undefined;
-    const nonEmpty = nativeSessions.filter((n) => (n.turns ?? 0) > 0);
+    const nonEmpty = nativeSessions.filter((n) => n.turns !== 0);
     const pool = nonEmpty.length > 0 ? nonEmpty : nativeSessions;
     const target = hinted ?? pool.find((n) => n.quotaExhausted) ?? pool[0];
     if (target) {
@@ -188,7 +188,7 @@ export const AuxHandoff: React.FC<AuxHandoffProps> = ({
   );
 
   const visibleNativeCount = useMemo(
-    () => nativeSessions.filter((n) => (n.turns ?? 0) > 0).length,
+    () => nativeSessions.filter((n) => n.turns !== 0).length,
     [nativeSessions],
   );
 

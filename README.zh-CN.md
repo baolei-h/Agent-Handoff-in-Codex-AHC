@@ -1,10 +1,23 @@
-# Agent Handoff in Antigravity (AHA)
+# Agent Handoff in Codex (AHC)
 
 [English](./README.md) | **简体中文**
 
-> **版本**：`v0.4.5` · **仓库地址**：[https://github.com/baolei-h/Agent-Handoff-for-Antigravity](https://github.com/baolei-h/Agent-Handoff-for-Antigravity)
+AHC 是 Codex 的本地多 Agent 工作台，沿用 [Agent Handoff in Antigravity v0.4.5](https://github.com/baolei-h/Agent-Handoff-for-Antigravity/commit/76a0e875f0182aa49ffc34218dfc58716ff5929e) 的界面与调度逻辑。可以在 Codex 对话中委派任务，也可以在工作台选择已保存的 Codex 对话，预览上下文后交给其他本地 Agent 继续。
 
-AHA 是一个运行在 **Antigravity** 里的多 Agent 工作台插件。你可以在 Antigravity 内同时运行多个本地编码 Agent CLI（内置 5 个 + 任意自定义 ACP Agent），当 Antigravity 额度用尽、或想换个 Agent 再看一眼时，一键把**原生 Antigravity 对话**（自动生成本地摘要、涉及文件、`git status`）接力给其他 CLI 继续干活。
+## Codex 宿主适配与模拟验收
+
+`npm run build` 后运行 `npm run verify:codex`。测试在临时目录启动模拟 Codex App Server、模拟 ACP Agent 和实际 daemon，验证工作台资源、委派审批和结果、原生对话读取和接力。
+
+实机验证时可参考下列配置注册本地 stdio MCP，在对话中调用 `open_workbench` 打开 AHC。委派沿用 `aha_list_agents` 和 `aha_delegate`，工作目录使用 `task-settings.json` 中允许的项目路径。
+
+```toml
+[mcp_servers.ahc]
+command = "node"
+args = ['C:\path\to\Agent-Handoff-in-Codex-AHC\dist\mcp.mjs']
+env = { AHA_HOST = "codex" }
+```
+
+会话读取使用本地 `codex app-server`。可通过 `AHA_CODEX_EXECUTABLE` 指定可执行文件，也可用 `CODEX_HOME` 指定要读取的本机会话配置。AHC 状态默认保存在 `~/.ahc/data`，可用 `AHA_DATA_DIR` 覆盖。更新 AHC 时重新构建源码。
 
 ## v0.4.5 界面更新
 
@@ -140,7 +153,7 @@ AHA 的设计目标是与 **Magpie** 以及你现有的 CLI 配置干净共存�
 - **默认优先的模型选择**：每个 Agent 的第一个模型选项始终是「跟随 Agent / Magpie 默认」（`id: "default"`），你现有的路由与默认配置开箱即用。
 - **零密钥泄露**：只读的模型元数据读取会剔除 API Key / Token；自定义 Agent 的 `env` 环境变量仅在本地保存并只传给子进程，绝不会通过 `/api/agents`、`/api/custom-agents` 或 `/api/bootstrap` 返回。
 
-## 安装、构建、部署与验收
+## Antigravity 兼容构建、部署与验收
 
 需要 **Node.js 22+**（已在内置 `node:sqlite` 的 Node 26 上测试）。
 

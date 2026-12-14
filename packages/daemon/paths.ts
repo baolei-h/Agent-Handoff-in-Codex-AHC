@@ -2,9 +2,15 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 
+export function isCodexHost(): boolean {
+  return process.env.AHA_HOST === 'codex';
+}
+
 /** Shared data directory used by daemon, MCP server and the Stop hook. */
 export function dataDir(): string {
-  const d = process.env.AHA_DATA_DIR || path.join(os.homedir(), '.gemini', 'aha-data');
+  const d = process.env.AHA_DATA_DIR || (isCodexHost()
+    ? path.join(os.homedir(), '.ahc', 'data')
+    : path.join(os.homedir(), '.gemini', 'aha-data'));
   fs.mkdirSync(d, { recursive: true });
   return d;
 }

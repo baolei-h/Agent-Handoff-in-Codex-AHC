@@ -10,7 +10,7 @@ import {
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { daemonInfoPath, readJson } from '../daemon/paths.ts';
+import { daemonInfoPath, isCodexHost, readJson } from '../daemon/paths.ts';
 import type { DaemonInfo } from '../daemon/server.ts';
 import { APP_VERSION } from '../shared/types.ts';
 import { isTaskTool, taskTools } from '../shared/task-tools.ts';
@@ -18,9 +18,15 @@ import { isRunTool, runTools } from '../shared/run-types.ts';
 import { z } from 'zod';
 
 const VERSION = APP_VERSION;
-const WORKBENCH_URI = 'ui://aha/workbench.html';
-const AUX_URI = 'ui://aha/aux.html';
-const TASKS_URI = 'ui://aha/tasks.html';
+const codexHost = isCodexHost();
+const brand = codexHost ? 'AHC' : 'AHA';
+const workbenchTitle = `Agent Handoff (${brand})`;
+const handoffTitle = `${brand} Handoff`;
+const tasksTitle = `${brand} 子任务`;
+const uiBase = `ui://${brand.toLowerCase()}`;
+const WORKBENCH_URI = `${uiBase}/workbench.html`;
+const AUX_URI = `${uiBase}/aux.html`;
+const TASKS_URI = `${uiBase}/tasks.html`;
 const MCP_APP_MIME = 'text/html;profile=mcp-app';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -157,7 +163,7 @@ async function daemonFetch(
 }
 
 function resourceMeta(port?: number) {
-  const connectDomains = port ? [`http://127.0.0.1:${port}`, `ws://127.0.0.1:${port}`] : [];
+  const connectDomains = port && !codexHost ? [`http://127.0.0.1:${port}`, `ws://127.0.0.1:${port}`] : [];
   return {
     ui: {
       prefersBorder: false,
@@ -167,7 +173,7 @@ function resourceMeta(port?: number) {
 }
 
 const server = new Server(
-  { name: 'agent-handoff-hub', version: VERSION },
+  { name: codexHost ? 'agent-handoff-in-codex' : 'agent-handoff-hub', version: VERSION },
   { capabilities: { tools: {}, resources: {} } },
 );
 const hasUi = () => {
@@ -176,6 +182,15 @@ const hasUi = () => {
 };
 const appTools = new Set(['aha_bootstrap', 'aha_api', 'aha_events']);
 
+function appEntry(resourceUri: string, type: 'global' | 'aux_pane', title: string) {
+  const standard = { ui: { resourceUri } };
+  return codexHost ? standard : {
+    ...standard,
+    'ui/resourceUri': resourceUri,
+    'com.google.antigravity/ui': { entrypoints: [{ type, title }] },
+  };
+}
+
 server.setRequestHandler(ListResourcesRequestSchema, async () => {
   const info = readJson<DaemonInfo | null>(daemonInfoPath(), null);
   const port = info?.port;
@@ -183,19 +198,19 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
     resources: [
       {
         uri: WORKBENCH_URI,
-        name: 'AHA Workbench',
-        description: 'Full-page AionUi-style multi-agent workbench for Antigravity.',
+        name: `${brand} Workbench`,
+        description: 'Multi-agent workbench.',
         mimeType: MCP_APP_MIME,
         _meta: resourceMeta(port),
       },
       {
         uri: AUX_URI,
-        name: 'AHA Handoff Pane',
-        description: 'Compact Antigravity native conversation handoff side pane.',
+        name: handoffTitle,
+        description: 'Compact native conversation handoff view.',
         mimeType: MCP_APP_MIME,
         _meta: resourceMeta(port),
     },
-      { uri: TASKS_URI, name: 'AHA 子任务', mimeType: MCP_APP_MIME, _meta: resourceMeta(port) },
+      { uri: TASKS_URI, name: tasksTitle, mimeType: MCP_APP_MIME, _meta: resourceMeta(port) },
   ],
   };
 });
@@ -225,28 +240,22 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   tools: [
     {
       name: 'open_workbench',
-      title: 'Agent Handoff (AHA)',
+      title: workbenchTitle,
       description:
-        'Open the full-page Agent Handoff (AHA) multi-agent workbench to run Claude Code, Codex, CodeBuddy, Hermes, and Pi side by side.',
+        `Open the ${brand} multi-agent workbench to run Claude Code, Codex, CodeBuddy, Hermes, and Pi side by side.`,
       inputSchema: {
         type: 'object',
         properties: {
           cwd: { type: 'string', description: 'Optional workspace directory to focus' },
         },
       },
-      _meta: {
-        ui: { resourceUri: WORKBENCH_URI },
-        'ui/resourceUri': WORKBENCH_URI,
-        'com.google.antigravity/ui': {
-          entrypoints: [{ type: 'global', title: 'Agent Handoff (AHA)' }],
-        },
-      },
+      _meta: appEntry(WORKBENCH_URI, 'global', workbenchTitle),
     },
     {
       name: 'open_handoff_pane',
-      title: 'AHA Handoff',
+      title: handoffTitle,
       description:
-        'Open the compact AHA Handoff side pane to summarize a native Antigravity conversation and continue it in another coding agent.',
+        `Open ${handoffTitle} to continue a native ${codexHost ? 'Codex' : 'Antigravity'} conversation in another coding agent.`,
       inputSchema: {
         type: 'object',
         properties: {
@@ -254,28 +263,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           cwd: { type: 'string', description: 'Optional workspace directory' },
         },
       },
-      _meta: {
-        ui: { resourceUri: AUX_URI },
-        'ui/resourceUri': AUX_URI,
-        'com.google.antigravity/ui': {
-          entrypoints: [{ type: 'aux_pane', title: 'AHA Handoff' }],
-        },
-      },
+      _meta: appEntry(AUX_URI, 'aux_pane', handoffTitle),
     },
     {
       name: 'open_task_panel',
-      title: 'AHA 子任务',
-      description: 'Primary launcher for /aha. Open the AHA 子任务 side panel in the active Antigravity conversation to dispatch, track and continue tasks.',
+      title: tasksTitle,
+      description: codexHost
+        ? 'Open the AHC task panel to delegate, track and continue tasks.'
+        : 'Primary launcher for /aha. Open the AHA 子任务 side panel in the active Antigravity conversation to dispatch, track and continue tasks.',
       inputSchema: { type: 'object', properties: { conversationId: { type: 'string' }, cwd: { type: 'string' }, taskId: { type: 'string' }, runId: { type: 'string' } } },
-      _meta: {
-        ui: { resourceUri: TASKS_URI },
-        'ui/resourceUri': TASKS_URI,
-        'com.google.antigravity/ui': { entrypoints: [{ type: 'aux_pane', title: 'AHA 子任务' }] },
-      },
+      _meta: appEntry(TASKS_URI, 'aux_pane', tasksTitle),
     },
     {
       name: 'aha_bootstrap',
-      description: 'App-only bootstrap returning initial AHA daemon state and local WebSocket connection info.',
+      description: 'App-only bootstrap returning workbench state and optional WebSocket connection info.',
       inputSchema: {
         type: 'object',
         properties: {},
@@ -332,7 +333,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const hints = Object.fromEntries(['conversationId', 'cwd', 'taskId', 'runId']
       .filter((key) => typeof args[key] === 'string').map((key) => [key, args[key]]));
     return {
-      content: [{ type: 'text', text: hasUi() ? 'AHA task panel opened.' : 'Use aha_list_agents, aha_delegate, aha_task_status and aha_task_result here. In PowerShell use aha --help.' }],
+      content: [{
+        type: 'text',
+        text: hasUi()
+          ? `${brand} task panel opened.`
+          : 'Use aha_list_agents, aha_delegate, aha_task_status and aha_task_result here.' + (codexHost ? '' : ' In PowerShell use aha --help.'),
+      }],
       structuredContent: { ...hints, view: 'tasks' },
     };
   }
@@ -362,7 +368,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const installed = (boot.agents ?? []).filter((a) => a.installed).map((a) => a.name);
     const viewName = name === 'open_workbench' ? 'workbench' : 'handoff pane';
     const summary =
-      `Agent Handoff (AHA) ${viewName} is ready. ` +
+      `${workbenchTitle} ${viewName} is ready. ` +
       `Installed agents (${installed.length}): ${installed.join(', ') || 'none'}. ` +
       `Sessions: ${boot.sessions?.length ?? 0}. Native conversations: ${boot.native?.length ?? 0}.`;
 
@@ -382,13 +388,11 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       throw new Error(`Daemon bootstrap failed (HTTP ${res.status})`);
     }
     return {
-      content: [{ type: 'text', text: 'AHA bootstrap loaded.' }],
+      content: [{ type: 'text', text: `${brand} bootstrap loaded.` }],
       structuredContent: {
         bootstrap: res.data,
-        ws: {
-          port: res.daemon.port,
-          token: res.daemon.wsToken ?? res.daemon.token,
-        },
+        // Keep events on the MCP bridge when the Codex widget cannot access loopback.
+        ...(codexHost ? {} : { ws: { port: res.daemon.port, token: res.daemon.wsToken ?? res.daemon.token } }),
       },
     };
   }

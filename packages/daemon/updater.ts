@@ -5,10 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { UpdateStatus } from '../shared/types.ts';
 import type { Store } from './db.ts';
+import { isCodexHost } from './paths.ts';
 import { HttpError } from './sessions.ts';
 import { launchFor, runOnce } from './win-proc.ts';
 
-const DEFAULT_REPO = 'baolei-h/Agent-Handoff-for-Antigravity';
+const ANTIGRAVITY_REPO = 'baolei-h/Agent-Handoff-for-Antigravity';
+const CODEX_REPO = 'baolei-h/Agent-Handoff-in-Codex-AHC';
 const DEFAULT_BRANCH = 'main';
 const AUTO_CHECK_INITIAL_DELAY_MS = 5_000;
 const AUTO_CHECK_INTERVAL_MS = 6 * 3600 * 1000;
@@ -73,7 +75,7 @@ function loadInstallMeta(): InstallMeta {
     path.join(here, 'install-meta.json'),
     path.join(here, '..', '..', 'dist', 'install-meta.json'),
     process.env.AHA_PLUGIN_ROOT ? path.join(process.env.AHA_PLUGIN_ROOT, 'dist', 'install-meta.json') : undefined,
-    path.join(os.homedir(), '.gemini', 'config', 'plugins', 'agent-handoff', 'dist', 'install-meta.json'),
+    isCodexHost() ? undefined : path.join(os.homedir(), '.gemini', 'config', 'plugins', 'agent-handoff', 'dist', 'install-meta.json'),
   ];
   for (const file of candidates) {
     if (!file) continue;
@@ -157,7 +159,8 @@ export class Updater {
   ) {
     this.currentVersion = currentVersion;
     const meta = loadInstallMeta();
-    this.repo = typeof meta.repo === 'string' && meta.repo.trim() ? meta.repo.trim() : DEFAULT_REPO;
+    this.repo = isCodexHost() ? CODEX_REPO
+      : typeof meta.repo === 'string' && meta.repo.trim() ? meta.repo.trim() : ANTIGRAVITY_REPO;
     this.branch = typeof meta.branch === 'string' && meta.branch.trim() ? meta.branch.trim() : DEFAULT_BRANCH;
     this.repoUrl = `https://github.com/${this.repo}`;
     this.sourceDir = typeof meta.sourceDir === 'string' && meta.sourceDir.trim() ? meta.sourceDir.trim() : undefined;
@@ -166,11 +169,11 @@ export class Updater {
       readLocalGitHead(this.sourceDir);
 
     const saved = this.store.getKv<Partial<UpdatePrefs>>(KV_KEY, {});
-    this.autoCheck = typeof saved?.autoCheck === 'boolean' ? saved.autoCheck : true;
+    this.autoCheck = typeof saved?.autoCheck === 'boolean' ? saved.autoCheck : !isCodexHost();
   }
 
   getStatus(): UpdateStatus {
-    const canSelfUpdate = hasGitRepo(this.sourceDir);
+    const canSelfUpdate = !isCodexHost() && hasGitRepo(this.sourceDir);
     return {
       currentVersion: this.currentVersion,
       ...(this.latestVersion ? { latestVersion: this.latestVersion } : {}),
@@ -341,6 +344,7 @@ export class Updater {
   }
 
   async applyUpdate(): Promise<{ ok: boolean; update: UpdateStatus; message: string }> {
+    if (isCodexHost()) throw new HttpError(409, 'Codex 工作台请在源码目录更新并重新构建。');
     if (this.updating) {
       throw new HttpError(409, '正在更新中，请稍候完成。');
     }

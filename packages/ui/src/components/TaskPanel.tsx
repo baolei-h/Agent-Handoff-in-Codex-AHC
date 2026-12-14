@@ -554,7 +554,7 @@ export function TaskPanel({ agents, sessions, modelPrefs, nativeSessions, cwd, s
           {result?.truncated && <small>结果已达到显示上限</small>}
           {native && result?.text && ahaClient.canUpdateContext && <button className="aha-btn aha-btn-sm"
             onClick={() => void action(async () => {
-              const sent = await ahaClient.sendContextToAntigravity(result.text);
+              const sent = await ahaClient.sendContextToHost(result.text);
               if (!sent.ok) throw new Error(sent.reason);
             })}>发送结论到原生对话</button>}
         </div>

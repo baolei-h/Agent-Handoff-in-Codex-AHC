@@ -180,6 +180,20 @@ export class AhaClient {
   private pollInFlight = false;
   private cursor = 0;
   private transport: TransportMode = 'connecting';
+  private nativeHost?: Bootstrap['nativeHost'];
+  nativeError?: string;
+
+  get nativeHostName(): string {
+    return this.nativeHost === 'codex' ? 'Codex' : 'Antigravity';
+  }
+
+  get productName(): string {
+    return this.nativeHost === 'codex' ? 'AHC' : 'AHA';
+  }
+
+  get hasAntigravityEditor(): boolean {
+    return this.nativeHost !== 'codex';
+  }
 
   // Antigravity caps callServerTool at 4 in-flight calls per app.
   // Keep 1 slot reserved for single-in-flight aha_events long-polling.
@@ -194,7 +208,7 @@ export class AhaClient {
   private hintListeners = new Set<(hint: ToolHint) => void>();
 
   constructor() {
-    this.app = new App({ name: 'AHA', version: APP_VERSION }, {});
+    this.app = new App({ name: 'Agent Handoff', version: APP_VERSION }, {});
 
     // Register all host handlers BEFORE calling app.connect()
     this.app.ontoolinput = (params) => {
@@ -300,6 +314,9 @@ export class AhaClient {
       this.wsInfo = null;
     }
 
+    this.nativeHost = bootstrap.nativeHost;
+    this.nativeError = bootstrap.nativeError;
+    document.title = `${this.productName} — Agent Handoff in ${this.nativeHostName}`;
     this.cursor = Math.max(this.cursor, bootstrap.cursor ?? 0);
     this.startLiveStream();
     return bootstrap;
@@ -802,9 +819,9 @@ export class AhaClient {
     }
   }
 
-  async sendContextToAntigravity(text: string): Promise<{ ok: boolean; reason?: string }> {
+  async sendContextToHost(text: string): Promise<{ ok: boolean; reason?: string }> {
     if (!this.canUpdateContext) {
-      return { ok: false, reason: '当前视图无关联的 Antigravity 对话（全局视图不支持发回上下文）。' };
+      return { ok: false, reason: `当前视图无法向 ${this.nativeHostName} 附加上下文。` };
     }
     try {
       await this.app.updateModelContext({

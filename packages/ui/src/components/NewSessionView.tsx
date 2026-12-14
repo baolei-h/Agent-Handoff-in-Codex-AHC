@@ -135,7 +135,7 @@ export const NewSessionView: React.FC<NewSessionViewProps> = ({
         : newPromptDraft.trim();
 
     if (mode === 'handoff' && !initialPrompt) {
-      onToast('请先选择一个 Antigravity 对话或填写接力内容');
+      onToast(`请先选择一个 ${ahaClient.nativeHostName} 对话或填写接力内容`);
       return;
     }
 
@@ -165,7 +165,7 @@ export const NewSessionView: React.FC<NewSessionViewProps> = ({
   };
 
   const visibleNativeCount = useMemo(
-    () => nativeSessions.filter((n) => (n.turns ?? 0) > 0).length,
+    () => nativeSessions.filter((n) => n.turns !== 0).length,
     [nativeSessions],
   );
 
@@ -189,7 +189,7 @@ export const NewSessionView: React.FC<NewSessionViewProps> = ({
       }}
     >
       <div className="aha-launch-heading">
-        <h2 className="aha-page-title">{mode === 'handoff' ? '从 Antigravity 接力' : '新建会话'}</h2>
+        <h2 className="aha-page-title">{mode === 'handoff' ? `从 ${ahaClient.nativeHostName} 接力` : '新建会话'}</h2>
         <div className="aha-view-tabs" role="group" aria-label="创建方式">
           <button
             type="button"

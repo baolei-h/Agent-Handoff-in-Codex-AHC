@@ -536,9 +536,9 @@ export const App: React.FC = () => {
 
   const handleSendContextBack = useCallback(
     async (text: string) => {
-      const res = await ahaClient.sendContextToAntigravity(text);
+      const res = await ahaClient.sendContextToHost(text);
       if (res.ok) {
-        showToast('已将结论附加到 Antigravity 下一条消息的上下文中');
+        showToast(`已将结论附加到 ${ahaClient.nativeHostName} 下一条消息的上下文中`);
       } else {
         showToast(res.reason || '发送上下文失败');
       }
@@ -595,7 +595,7 @@ export const App: React.FC = () => {
       const res = await ahaClient.applyUpdate();
       if (res.update) setUpdateStatus(res.update);
       if (res.ok) {
-        showToast(res.message || '更新完成，请刷新 MCP 或重新打开 AHA 面板以生效', {
+        showToast(res.message || `更新完成，请刷新 MCP 或重新打开 ${ahaClient.productName} 面板以生效`, {
           durationMs: 6000,
         });
       } else {
@@ -681,7 +681,7 @@ export const App: React.FC = () => {
         }}
       >
         <BrandMark size={36} />
-        <div>正在连接 AHA Daemon…</div>
+        <div>正在连接 Agent Handoff…</div>
       </div>
     );
   }
@@ -701,7 +701,7 @@ export const App: React.FC = () => {
           textAlign: 'center',
         }}
       >
-        <div style={{ fontWeight: 650, fontSize: 15 }}>无法连接到 AHA Daemon</div>
+        <div style={{ fontWeight: 650, fontSize: 15 }}>无法连接到 Agent Handoff</div>
         <div className="aha-notice error" style={{ maxWidth: 480 }}>
           {bootError}
         </div>

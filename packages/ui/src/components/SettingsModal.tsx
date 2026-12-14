@@ -415,7 +415,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="aha-update-card-head">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: 650, fontSize: 13.5 }}>
-                      Agent Handoff in Antigravity (AHA)
+                      Agent Handoff in {ahaClient.nativeHostName} ({ahaClient.productName})
                     </span>
                     <span className="aha-pill aha-mono">v{currentVersion}</span>
                     {isUpdating ? (
@@ -553,14 +553,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="aha-notice success" style={{ fontSize: 12 }}>
                   <div style={{ fontWeight: 600, marginBottom: 2 }}>{updateStatus.lastMessage}</div>
                   <div style={{ fontSize: 11.5, opacity: 0.92 }}>
-                    提示：更新完成后，请在 Antigravity 中刷新 MCP Server 或关闭并重新打开 AHA 面板以加载最新界面与守护进程。
+                    更新完成后，请在 {ahaClient.nativeHostName} 中刷新 MCP Server 或重新打开 {ahaClient.productName} 面板。
                   </div>
                 </div>
               )}
 
               {updateStatus && !canSelfUpdate && (
                 <div className="aha-notice" style={{ fontSize: 12 }}>
-                  当前环境未检测到可原地更新的本地 Git 源码目录，暂不支持一键自动更新。请点击上方 GitHub 仓库链接获取最新版本并重新部署。
+                  {ahaClient.hasAntigravityEditor
+                    ? '当前环境未检测到可原地更新的本地 Git 源码目录，暂不支持一键自动更新。请点击上方 GitHub 仓库链接获取最新版本并重新部署。'
+                    : '请在源码目录重新构建 Codex 工作台，然后刷新 MCP Server。'}
                 </div>
               )}
 
@@ -601,7 +603,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </button>
                 <span style={{ fontSize: 11.5, color: 'var(--aha-fg-3)', marginLeft: 'auto' }}>
-                  更新完成后请刷新 MCP / 重开 AHA 面板
+                  更新完成后请刷新 MCP / 重开 {ahaClient.productName} 面板
                 </span>
               </div>
             </div>

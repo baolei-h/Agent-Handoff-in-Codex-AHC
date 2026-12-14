@@ -186,13 +186,13 @@ export interface NativeSessionInfo {
   conversationId: string;
   title: string;
   hasNativeTitle?: boolean;
-  transcriptPath: string;
+  transcriptPath?: string;
   cwd?: string;
   projectName?: string;
   updatedAt: number;
   quotaExhausted?: boolean;
   lastError?: string;
-  turns: number;
+  turns?: number;
 }
 
 export interface HandoffBrief {
@@ -258,6 +258,8 @@ export interface Bootstrap {
   agents: AgentDescriptor[];
   sessions: SessionRecord[];
   native: NativeSessionInfo[];
+  nativeHost?: 'codex';
+  nativeError?: string;
   workspaces: string[];
   defaultCwd: string;
   cursor: number;
